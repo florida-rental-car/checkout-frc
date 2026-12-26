@@ -183,6 +183,10 @@
     .passos { margin: 14px 0 0 20px; font-size: 15px; color: var(--suave); }
     .passos li + li { margin-top: 4px; }
     .passos strong { color: var(--titulo); }
+    /* T59816: quem recebe o Pix e o alerta do banco */
+    .aviso-pix { margin-top: 14px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--aviso-suave); border: 1px solid var(--borda); font-size: 15px; line-height: 1.45; color: var(--texto); }
+    .aviso-pix p + p { margin-top: 6px; }
+    .aviso-pix strong { color: var(--titulo); }
     .relogio { font-weight: 700; color: var(--texto); }
 
     /* Estados (informe) */
@@ -363,6 +367,12 @@
           <li>Leia o QR Code ou cole o código.</li>
           <li>Confirme o valor e pague. Esta tela mostra a confirmação sozinha.</li>
         </ol>
+        <!-- T59816 (CEO 26/12/2026): quem recebe o Pix e o alerta do banco, antes de pagar (em 30 dias, 57 clientes viram "suspeita de golpe" no banco e 13 não pagaram) -->
+        <div class="aviso-pix" id="pix-recebedor">
+          <p><strong>Quem recebe:</strong> no app do seu banco, o recebedor aparece como <strong>EDGE GLOBAL SERVIÇOS</strong>, a empresa da Florida Rental Car no Brasil, ou como o nosso processador de pagamento.</p>
+          <p><strong>Alerta do banco:</strong> na primeira transferência para um recebedor novo, alguns bancos mostram um alerta de segurança ou de "possível golpe". É um aviso automático do banco: confira o valor e siga. <span class="js-trocar-sim esconde">Se preferir, toque em "Prefiro outra forma de pagamento" e pague no cartão.</span><span class="js-trocar-nao">Se preferir pagar no cartão, peça ao seu vendedor.</span></p>
+          <p class="en">Your bank shows the receiver as EDGE GLOBAL SERVIÇOS, Florida Rental Car's company in Brazil. A security alert on a first transfer is normal.</p>
+        </div>
         <p class="nota" id="pix-validade"></p>
         <p class="suave" style="margin-top:12px"><span class="pulso" aria-hidden="true"></span>Aguardando o pagamento… <span class="en">Waiting for payment…</span></p>
       </div>
@@ -667,7 +677,7 @@
     if (fullOf || tanqueOf) pintarFull();
     if (!m) { $("nota-metodo").textContent = notaSemEscolha(dados && dados.metodos) + "Os dados do cartão são digitados no ambiente seguro do sistema de pagamento."; return; }
     $("nota-metodo").textContent = m.id === "pix"
-      ? (linhaDescontoPix(m) ? linhaDescontoPix(m) + ". " : "") + "O Pix é gerado em nome da Florida Rental Car. Confira o nome antes de pagar."
+      ? (linhaDescontoPix(m) ? linhaDescontoPix(m) + ". " : "") + "No app do seu banco, o recebedor do Pix aparece como EDGE GLOBAL SERVIÇOS, a empresa da Florida Rental Car no Brasil, ou como o nosso processador de pagamento."
       : "Os dados do cartão são digitados no ambiente seguro do sistema de pagamento. A FRC não vê nem guarda o número do seu cartão.";
   }
 
@@ -827,8 +837,13 @@
     $("mesmo-valor").classList.toggle("esconde", !varios || comDesconto);
     var ts = document.querySelectorAll(".js-trocar");
     for (var t = 0; t < ts.length; t++) ts[t].classList.toggle("esconde", !varios);
+    // T59816: o aviso do Pix aponta o botão de trocar só quando ele aparece
+    var tsim = document.querySelectorAll(".js-trocar-sim"), tnao = document.querySelectorAll(".js-trocar-nao");
+    for (var u = 0; u < tsim.length; u++) tsim[u].classList.toggle("esconde", !varios);
+    for (var w = 0; w < tnao.length; w++) tnao[w].classList.toggle("esconde", !!varios);
     if (x.expira_em) {
-      $("nota-validade").textContent = "Este link de pagamento vale até " + dataLocal(x.expira_em) + " (horário do seu aparelho).";
+      // T59816 (CEO 26/12/2026, urgência honesta): o link não vence para o cliente (T58861); vencido, o mesmo endereço renova a cobrança pelo valor combinado
+      $("nota-validade").textContent = "Valor combinado garantido enquanto houver carro desta categoria para as suas datas.";
       $("nota-validade").classList.remove("esconde");
     }
     setZap("Olá! Tenho uma dúvida sobre o pagamento da reserva nº " + (x.reserva && x.reserva.numero || "") + ".");
