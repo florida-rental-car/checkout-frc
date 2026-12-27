@@ -2,7 +2,7 @@
 import { test } from "node:test"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs";
 const h = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const src = h.split("// ESCADA-INI")[1].split("// ESCADA-FIM")[0];
-const f = new Function(src + "; return { ehEscada, textoExtraFora, notaSemEscolha, valorVistoEscada };")();
+const f = new Function(src + "; return { ehEscada, textoExtraFora, notaSemEscolha, valorVistoEscada, avisoExtrasFora };")();
 const semJuros = new Function(h.split("// SEMJUROS-INI")[1].split("// SEMJUROS-FIM")[0] + "; return semJurosPeloValor;")();
 const full = new Function(h.split("// FULLOFERTA-INI")[1].split("// FULLOFERTA-FIM")[0] + "; return { fullValeNo };")();
 const tanque = new Function(h.split("// TANQUEOFERTA-INI")[1].split("// TANQUEOFERTA-FIM")[0] + "; return { tanqueValeNo };")();
@@ -52,4 +52,11 @@ test("a tela manda o valor do degrau e recarrega quando o motor diz que mudou", 
   assert.ok(h.includes("corpo.valor_visto = valorVistoEscada(escolhido)"));
   assert.ok(h.includes('d.erro === "oferta_mudou") { recarregarEscolha("O valor mudou. Confira antes de pagar."); return; }'));
   assert.ok(h.includes("textoExtraFora(escolhido)"));
+});
+test("extra marcado + degrau: a tela avisa que não está incluído (reserva 103244)", () => {
+  assert.ok(f.avisoExtrasFora(t6, ["o Seguro Full", "o Free time"]).includes("não inclui o Seguro Full e o Free time"));
+  assert.ok(f.avisoExtrasFora(t3, ["o Free time"]).includes("não inclui o Free time"));
+  assert.equal(f.avisoExtrasFora(t6, []), "");
+  assert.equal(f.avisoExtrasFora(c10, ["o Free time"]), "");
+  assert.equal(f.avisoExtrasFora(pix, ["o Free time"]), "");
 });
