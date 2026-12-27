@@ -336,6 +336,7 @@
             <p class="det" id="free-det">Devolva o carro em qualquer horário, sem correria no último dia. Somado a este mesmo pagamento. <span class="en">Free time: return the car at any time. Added to this same payment.</span></p>
           </div>
         </div>
+        <p class="aviso-pix esconde" id="aviso-extras" role="status" style="margin-bottom:14px"></p>
         <button class="btn btn-p" id="btn-pagar" type="button"></button>
         <!-- T39394: carteira digital. Só aparece em link de cartão em reais, com a chave ligada e em aparelho compatível. -->
         <div class="carteiras esconde" id="carteiras">
@@ -549,7 +550,7 @@
   /** Total da forma com os extras marcados (Full e/ou Tanque), só em reais. */
   function valorComExtras(m, fo, fm, to, tm) {
     var b = Number(m.valor), soma = 0;
-    if (!m || m.moeda !== "BRL") return b;
+    if (!m || m.moeda !== "BRL" || m.escada) return b; // o degrau com desconto cobra só a reserva
     if (fm && fo) soma += fo.valor;
     if (tm && to) soma += to.valor;
     return Math.round((b + soma) * 100) / 100;
@@ -667,14 +668,29 @@
   }
   // o valor do degrau vai junto: o motor confere com o do banco (mudou = a tela recarrega e mostra o novo)
   function valorVistoEscada(m) { return ehEscada(m) && Number(m.valor) > 0 ? Number(m.valor) : null; }
+  // 27/12/2026 (reserva 103244): o cliente marcou extras e escolheu o degrau, que não leva extra: a tela diz isso com todas as letras.
+  function avisoExtrasFora(m, nomes) {
+    if (!ehEscada(m) || !nomes || !nomes.length) return "";
+    var lista = nomes.length > 1 ? nomes.slice(0, -1).join(", ") + " e " + nomes[nomes.length - 1] : nomes[0];
+    return "Atenção: esta forma com desconto não inclui " + lista + ". Para levar, escolha o Pix ou o cartão em mais parcelas.";
+  }
   // ESCADA-FIM
+  function extrasMarcados() {
+    var n = [];
+    if (fullMarcado && fullOf) n.push("o Seguro Full");
+    if (tanqueMarcado && tanqueOf) n.push("o Tanque cheio");
+    if (freeMarcado && freeOf) n.push("o Free time");
+    return n;
+  }
   function selecionar(m) {
     escolhido = m;
     var bs = $("metodos").querySelectorAll(".metodo");
     for (var i = 0; i < bs.length; i++) bs[i].setAttribute("aria-checked", m && bs[i].dataset.id === m.id ? "true" : "false");
     $("btn-pagar").disabled = !m;
     $("btn-pagar").textContent = m ? rotuloBotao(m) : "Escolha a forma de pagamento";
-    if (fullOf || tanqueOf) pintarFull();
+    if (fullOf || tanqueOf || freeOf) pintarFull();
+    var av = avisoExtrasFora(m, extrasMarcados());
+    $("aviso-extras").textContent = av; $("aviso-extras").classList.toggle("esconde", !av);
     if (!m) { $("nota-metodo").textContent = notaSemEscolha(dados && dados.metodos) + "Os dados do cartão são digitados no ambiente seguro do sistema de pagamento."; return; }
     $("nota-metodo").textContent = m.id === "pix"
       ? (linhaDescontoPix(m) ? linhaDescontoPix(m) + ". " : "") + "No app do seu banco, o recebedor do Pix aparece como EDGE GLOBAL SERVIÇOS, a empresa da Florida Rental Car no Brasil, ou como o nosso processador de pagamento."
@@ -769,8 +785,9 @@
       if (m && selo) preencherSelo(selo, m);
     }
     var emReais = dados.valor && dados.valor.moeda === "BRL" && (!escolhido || escolhido.moeda === "BRL");
-    var sf = fullMarcado && fullOf && emReais ? fullOf.valor : 0, st = tanqueMarcado && tanqueOf && emReais ? tanqueOf.valor : 0;
-    var sl = freeMarcado && freeOf && emReais ? freeOf.valor : 0;
+    // o resumo só soma o que a forma escolhida leva (o degrau com desconto não leva extra)
+    var sf = fullMarcado && fullOf && emReais && (!escolhido || fullValeNo(escolhido, fullOf)) ? fullOf.valor : 0, st = tanqueMarcado && tanqueOf && emReais && (!escolhido || tanqueValeNo(escolhido, tanqueOf)) ? tanqueOf.valor : 0;
+    var sl = freeMarcado && freeOf && emReais && (!escolhido || freeValeNo(escolhido, freeOf)) ? freeOf.valor : 0;
     var partes = [];
     if (sf) partes.push("o Seguro Full (" + moeda(sf, "BRL") + ")");
     if (st) partes.push("o Tanque cheio (" + moeda(st, "BRL") + ")");
