@@ -39,10 +39,10 @@ test("a tela: caixa desmarcada por padrão, envia com_tanque + valor_visto, regi
   assert.ok(h.includes("try { tanqueOf = tanqueFalhas >= 2 ? null : ofertaTanqueDaTela(x); } catch (e) { tanqueOf = null; }"));
 });
 
-test("degrau da escada: extras marcados não entram no valor do botão nem da forma (reserva 103244)", () => {
+test("T70339: degrau da escada com extras marcados soma ao degrau (reserva 103244)", () => {
   const src = h.slice(h.indexOf("// TANQUEOFERTA-INI"), h.indexOf("// TANQUEOFERTA-FIM"));
   const { valorComExtras } = new Function(src + "; return { valorComExtras };")();
   const full = { valor: 564.93 }, tanque = { valor: 500 };
-  assert.equal(valorComExtras({ id: "cartao_6x", moeda: "BRL", valor: 4317.58, escada: { parcelas: 6 } }, full, true, tanque, true), 4317.58);
+  assert.equal(valorComExtras({ id: "cartao_6x", moeda: "BRL", valor: 4317.58, escada: { parcelas: 6 } }, full, true, tanque, true), 5382.51);
   assert.equal(valorComExtras({ id: "cartao", moeda: "BRL", valor: 4383.34 }, full, true, null, false), 4948.27);
 });

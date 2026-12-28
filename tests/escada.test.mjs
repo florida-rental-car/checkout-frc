@@ -2,7 +2,7 @@
 import { test } from "node:test"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs";
 const h = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const src = h.split("// ESCADA-INI")[1].split("// ESCADA-FIM")[0];
-const f = new Function(src + "; return { ehEscada, textoExtraFora, notaSemEscolha, valorVistoEscada, avisoExtrasFora };")();
+const f = new Function(src + "; return { ehEscada, textoExtraFora, notaSemEscolha, valorVistoEscada };")();
 const semJuros = new Function(h.split("// SEMJUROS-INI")[1].split("// SEMJUROS-FIM")[0] + "; return semJurosPeloValor;")();
 const full = new Function(h.split("// FULLOFERTA-INI")[1].split("// FULLOFERTA-FIM")[0] + "; return { fullValeNo };")();
 const tanque = new Function(h.split("// TANQUEOFERTA-INI")[1].split("// TANQUEOFERTA-FIM")[0] + "; return { tanqueValeNo };")();
@@ -32,14 +32,11 @@ test("nota sem escolha fala do desconto da escada", () => {
   assert.equal(f.notaSemEscolha([{ id: "pix", valor: 1000 }, c10]), "Pix ou cartão: o valor é o mesmo. ");
   assert.equal(f.notaSemEscolha(null), "Pix ou cartão: o valor é o mesmo. ");
 });
-test("extras (Full, tanque, free time) não valem no degrau com desconto", () => {
+test("T70339: extras (Full, tanque, free time) valem no degrau, pelo preço da caixa", () => {
   const of = { valor: 100 };
-  assert.equal(full.fullValeNo(t3, of), false);
-  assert.equal(tanque.tanqueValeNo(t6, of), false);
-  assert.equal(free.freeValeNo(t3, of), false);
-  assert.equal(full.fullValeNo(c10, of), true);
-  assert.equal(full.fullValeNo(pix, of), true);
-  assert.equal(f.textoExtraFora(t3), " · não vale no cartão com desconto");
+  assert.equal(full.fullValeNo(t3, of), true);
+  assert.equal(tanque.tanqueValeNo(t6, of), true);
+  assert.equal(free.freeValeNo(t3, of), true);
   assert.equal(f.textoExtraFora({ id: "cartao_internacional", moeda: "USD" }), " · só no Pix ou no cartão em reais");
 });
 test("selo Sem juros vale nos degraus (total com desconto não passa do à vista)", () => {
@@ -52,11 +49,4 @@ test("a tela manda o valor do degrau e recarrega quando o motor diz que mudou", 
   assert.ok(h.includes("corpo.valor_visto = valorVistoEscada(escolhido)"));
   assert.ok(h.includes('d.erro === "oferta_mudou") { recarregarEscolha("O valor mudou. Confira antes de pagar."); return; }'));
   assert.ok(h.includes("textoExtraFora(escolhido)"));
-});
-test("extra marcado + degrau: a tela avisa que não está incluído (reserva 103244)", () => {
-  assert.ok(f.avisoExtrasFora(t6, ["o Seguro Full", "o Free time"]).includes("não inclui o Seguro Full e o Free time"));
-  assert.ok(f.avisoExtrasFora(t3, ["o Free time"]).includes("não inclui o Free time"));
-  assert.equal(f.avisoExtrasFora(t6, []), "");
-  assert.equal(f.avisoExtrasFora(c10, ["o Free time"]), "");
-  assert.equal(f.avisoExtrasFora(pix, ["o Free time"]), "");
 });
