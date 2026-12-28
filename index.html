@@ -336,7 +336,6 @@
             <p class="det" id="free-det">Devolva o carro em qualquer horário, sem correria no último dia. Somado a este mesmo pagamento. <span class="en">Free time: return the car at any time. Added to this same payment.</span></p>
           </div>
         </div>
-        <p class="aviso-pix esconde" id="aviso-extras" role="status" style="margin-bottom:14px"></p>
         <button class="btn btn-p" id="btn-pagar" type="button"></button>
         <!-- T39394: carteira digital. Só aparece em link de cartão em reais, com a chave ligada e em aparelho compatível. -->
         <div class="carteiras esconde" id="carteiras">
@@ -527,7 +526,7 @@
     if (!isFinite(pct) || !isFinite(v) || !isFinite(cheio) || pct < 5 || pct > 70 || !(v > 0) || !(cheio > v)) return null;
     return { pct: pct, valor: Math.round(v * 100) / 100, valor_cheio: Math.round(cheio * 100) / 100 };
   }
-  function fullValeNo(m, of) { return !!(of && m && m.moeda === "BRL" && !m.escada); } // T46763: degrau da escada não leva extra
+  function fullValeNo(m, of) { return !!(of && m && m.moeda === "BRL"); } // T70339: vale também no degrau 3x/6x (preço da caixa, sem o desconto do degrau)
   function valorComFull(m, of, marcado) {
     var b = Number(m.valor);
     return marcado && fullValeNo(m, of) ? Math.round((b + of.valor) * 100) / 100 : b;
@@ -545,12 +544,12 @@
     if (!isFinite(v) || !isFinite(p) || !(v > 0) || p < 30 || p > 300) return null;
     return { valor: Math.round(v * 100) / 100, preco_usd: p };
   }
-  function tanqueValeNo(m, to) { return !!(to && m && m.moeda === "BRL" && !m.escada); } // T46763
+  function tanqueValeNo(m, to) { return !!(to && m && m.moeda === "BRL"); } // T46763
   function tituloTanque(to) { return "Adicionar tanque cheio"; }
   /** Total da forma com os extras marcados (Full e/ou Tanque), só em reais. */
   function valorComExtras(m, fo, fm, to, tm) {
     var b = Number(m.valor), soma = 0;
-    if (!m || m.moeda !== "BRL" || m.escada) return b; // o degrau com desconto cobra só a reserva
+    if (!m || m.moeda !== "BRL") return b;
     if (fm && fo) soma += fo.valor;
     if (tm && to) soma += to.valor;
     return Math.round((b + soma) * 100) / 100;
@@ -568,7 +567,7 @@
     if (!isFinite(pct) || !isFinite(v) || !isFinite(cheio) || pct < 0 || pct > 60 || !(v > 0) || v > 1000 || cheio < v) return null;
     return { pct: pct, valor: Math.round(v * 100) / 100, valor_cheio: Math.round(cheio * 100) / 100 };
   }
-  function freeValeNo(m, fr) { return !!(fr && m && m.moeda === "BRL" && !m.escada); } // T46763
+  function freeValeNo(m, fr) { return !!(fr && m && m.moeda === "BRL"); } // T46763
   function tituloFree(fr) { return fr.pct > 0 ? "Adicionar free time com " + String(fr.pct).replace(".", ",") + "% de desconto" : "Adicionar free time"; }
   /** Soma o free time (marcado, forma em reais) a um total já calculado. */
   function comFreeSomado(total, m, fr, marcado) {
@@ -659,7 +658,7 @@
   // como formas "cartao_3x"/"cartao_6x" (com m.escada); valores e % vêm sempre do motor. Funções puras (tests/escada.test.mjs).
   // ESCADA-INI
   function ehEscada(m) { return !!(m && m.escada && (m.id === "cartao_3x" || m.id === "cartao_6x")); }
-  function textoExtraFora(m) { return ehEscada(m) ? " · não vale no cartão com desconto" : " · só no Pix ou no cartão em reais"; }
+  function textoExtraFora() { return " · só no Pix ou no cartão em reais"; }
   function notaSemEscolha(ms) {
     var lista = ms || [];
     if (lista.some(function (z) { return ehEscada(z) && Number(z.desconto_pct) > 0; })) return "Pix à vista ou cartão em menos parcelas: você paga menos. ";
@@ -668,20 +667,7 @@
   }
   // o valor do degrau vai junto: o motor confere com o do banco (mudou = a tela recarrega e mostra o novo)
   function valorVistoEscada(m) { return ehEscada(m) && Number(m.valor) > 0 ? Number(m.valor) : null; }
-  // 27/12/2026 (reserva 103244): o cliente marcou extras e escolheu o degrau, que não leva extra: a tela diz isso com todas as letras.
-  function avisoExtrasFora(m, nomes) {
-    if (!ehEscada(m) || !nomes || !nomes.length) return "";
-    var lista = nomes.length > 1 ? nomes.slice(0, -1).join(", ") + " e " + nomes[nomes.length - 1] : nomes[0];
-    return "Atenção: esta forma com desconto não inclui " + lista + ". Para levar, escolha o Pix ou o cartão em mais parcelas.";
-  }
   // ESCADA-FIM
-  function extrasMarcados() {
-    var n = [];
-    if (fullMarcado && fullOf) n.push("o Seguro Full");
-    if (tanqueMarcado && tanqueOf) n.push("o Tanque cheio");
-    if (freeMarcado && freeOf) n.push("o Free time");
-    return n;
-  }
   function selecionar(m) {
     escolhido = m;
     var bs = $("metodos").querySelectorAll(".metodo");
@@ -689,8 +675,6 @@
     $("btn-pagar").disabled = !m;
     $("btn-pagar").textContent = m ? rotuloBotao(m) : "Escolha a forma de pagamento";
     if (fullOf || tanqueOf || freeOf) pintarFull();
-    var av = avisoExtrasFora(m, extrasMarcados());
-    $("aviso-extras").textContent = av; $("aviso-extras").classList.toggle("esconde", !av);
     if (!m) { $("nota-metodo").textContent = notaSemEscolha(dados && dados.metodos) + "Os dados do cartão são digitados no ambiente seguro do sistema de pagamento."; return; }
     $("nota-metodo").textContent = m.id === "pix"
       ? (linhaDescontoPix(m) ? linhaDescontoPix(m) + ". " : "") + "No app do seu banco, o recebedor do Pix aparece como EDGE GLOBAL SERVIÇOS, a empresa da Florida Rental Car no Brasil, ou como o nosso processador de pagamento."
@@ -1073,7 +1057,7 @@
     var comFree = freeMarcado && freeValeNo(escolhido, freeOf);
     if (comFree) { corpo.com_free = true; corpo.valor_visto = comFreeSomado(valorComExtras(escolhido, fullOf, comFull, tanqueOf, comTanque), escolhido, freeOf, true); }
     if (pacoteAtivo) corpo.pacote = true;
-    // T46763: degrau da escada (sem extras, que não valem nele): o valor mostrado vai junto
+    // T46763: degrau da escada sem extra: o valor mostrado vai junto (com extra, já foi o total acima)
     if (!comFull && !comTanque && !comFree && valorVistoEscada(escolhido) !== null) corpo.valor_visto = valorVistoEscada(escolhido);
     api(corpo).then(function (d) {
       btn.disabled = false; btn.textContent = rotuloBotao(escolhido);
