@@ -64,8 +64,7 @@ test("a página só libera o Google Pay na CSP e só monta botão com a resposta
   assert.ok(h.includes('acao: "carteira"') && h.includes('acao: "apple_sessao"'));
 });
 
-test("documento do titular: CPF com dígito certo ou passaporte; o resto não abre a carteira", () => {
+test("documento do titular: só CPF com dígito certo; passaporte e o resto não abre a carteira", () => {
   assert.equal(f.documentoCarteira("529.982.247-25"), "52998224725");
-  assert.equal(f.documentoCarteira("ab123456"), "AB123456");
-  for (const v of ["", "529.982.247-24", "111.111.111-11", "12345", "abcdefgh"]) assert.equal(f.documentoCarteira(v), null);
+  for (const v of ["", "ab123456", "529.982.247-24", "111.111.111-11", "12345", "abcdefgh"]) assert.equal(f.documentoCarteira(v), null);
 });
