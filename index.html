@@ -341,7 +341,7 @@
         <div class="carteiras esconde" id="carteiras">
           <p class="ou"><span>ou pague com a carteira do celular</span></p>
           <label class="cart-parc esconde" id="cart-parc-box">Parcelas <select id="cart-parcelas" aria-label="Parcelas na carteira"></select></label>
-          <label class="cart-parc">CPF ou passaporte do titular do cartão <input id="cart-doc" type="text" autocomplete="off" maxlength="18" style="font-size:16px;padding:8px;width:100%;box-sizing:border-box" /></label>
+          <label class="cart-parc">CPF do titular do cartão <input id="cart-doc" type="text" autocomplete="off" maxlength="18" style="font-size:16px;padding:8px;width:100%;box-sizing:border-box" /></label>
           <div class="cart-botoes">
             <button class="applepay esconde" id="btn-applepay" type="button" lang="pt-BR" aria-label="Pagar com Apple Pay"></button>
             <div id="gpay" class="esconde"></div>
@@ -644,11 +644,10 @@
   }
   function documentoCarteira(v) {
     var s = String(v || "").replace(/[\s.\-\/]/g, "").toUpperCase();
-    if (/^\d{11}$/.test(s)) {
-      var dv = function (n) { for (var i = 0, t = 0; i < n; i++) t += Number(s[i]) * (n + 1 - i); return ((t * 10) % 11) % 10; };
-      return !/^(\d)\1{10}$/.test(s) && dv(9) === Number(s[9]) && dv(10) === Number(s[10]) ? s : null;
-    }
-    return /^(?=.*[A-Z])(?=.*\d)[A-Z0-9]{6,15}$/.test(s) ? s : null;
+    // Só CPF: com passaporte o Pagar.me recusa a carteira (400 "document of type CPF", T71900).
+    if (!/^\d{11}$/.test(s)) return null;
+    var dv = function (n) { for (var i = 0, t = 0; i < n; i++) t += Number(s[i]) * (n + 1 - i); return ((t * 10) % 11) % 10; };
+    return !/^(\d)\1{10}$/.test(s) && dv(9) === Number(s[9]) && dv(10) === Number(s[10]) ? s : null;
   }
   // CARTEIRA-FIM
 
@@ -858,7 +857,7 @@
   // O Pagar.me exige o documento do titular; a folha da Apple/Google não o entrega, então é digitado antes.
   function documentoDigitado() {
     var d = documentoCarteira($("cart-doc").value);
-    if (!d) { toast("Digite o CPF (ou passaporte) do titular do cartão para usar a carteira."); $("cart-doc").focus(); }
+    if (!d) { toast("Digite o CPF do titular do cartão para usar a carteira. Sem CPF, escolha outra forma de pagamento."); $("cart-doc").focus(); }
     return d;
   }
   function montarCarteiras(x) {
@@ -907,7 +906,7 @@
       return "espera";
     }
     if (d.erro === "recusado") { bloco("bloco-recusado"); return "recusado"; }
-    if (d.erro === "documento") { toast("Confira o CPF (ou passaporte) do titular do cartão e tente de novo."); return "erro"; }
+    if (d.erro === "documento") { toast("Confira o CPF do titular do cartão e tente de novo. Sem CPF, escolha outra forma de pagamento."); return "erro"; }
     if (d.erro === "endereco") { toast("A carteira não enviou o endereço de cobrança completo. Pague com cartão ou Pix nesta mesma tela."); return "erro"; }
     if (d.erro === "oferta_mudou") { toast("O valor deste link mudou. Atualizando…"); setTimeout(function () { location.reload(); }, 1500); return "erro"; }
     toast("A carteira não está disponível agora. Use o botão de pagamento acima ou tente de novo.");
